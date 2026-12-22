@@ -1,0 +1,70 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function ownerOf(bid) { return signedIn() && get(/databases/$(database)/documents/businesses/$(bid)).data.owner_id == request.auth.uid; }
+    function ownerOfAfter(bid) { return signedIn() && getAfter(/databases/$(database)/documents/businesses/$(bid)).data.owner_id == request.auth.uid; }
+    function myMember() { return get(/databases/$(database)/documents/staff_members/$(request.auth.uid)).data; }
+    function member(bid) { return signedIn() && exists(/databases/$(database)/documents/staff_members/$(request.auth.uid)) && myMember().business_id == bid; }
+    function approvedMember(bid) { return member(bid) && myMember().status == 'approved'; }
+    function lookup(code) { return get(/databases/$(database)/documents/workplace_lookup/$(code)).data; }
+
+    match /profiles/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid
+        || (exists(/databases/$(database)/documents/staff_members/$(uid)) && ownerOf(get(/databases/$(database)/documents/staff_members/$(uid)).data.business_id)));
+      allow create, update: if signedIn() && request.auth.uid == uid;
+    }
+    match /user_roles/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid && !exists(/databases/$(database)/documents/user_roles/$(uid)) && (
+        (request.resource.data.role == 'staff' && existsAfter(/databases/$(database)/documents/staff_members/$(uid)))
+        || (request.resource.data.role == 'owner' && ownerOfAfter(request.resource.data.business_id)));
+    }
+    match /businesses/{bid} {
+      allow read: if signedIn() && (resource.data.owner_id == request.auth.uid || member(bid));
+      allow create: if signedIn() && request.resource.data.owner_id == request.auth.uid;
+      allow update: if signedIn() && resource.data.owner_id == request.auth.uid && request.resource.data.owner_id == resource.data.owner_id
+        && request.resource.data.join_code == resource.data.join_code;
+    }
+    match /staff_members/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || ownerOf(resource.data.business_id));
+      allow create: if signedIn() && request.auth.uid == uid && request.resource.data.user_id == uid && request.resource.data.status == 'pending'
+        && request.resource.data.business_id == lookup(request.resource.data.lookup_code).business_id
+        && request.resource.data.daily_wage == lookup(request.resource.data.lookup_code).daily_wage;
+      allow update: if ownerOf(resource.data.business_id);
+    }
+    match /staff_invites/{token} {
+      allow read, update, delete: if ownerOf(resource.data.business_id);
+      allow create: if ownerOf(request.resource.data.business_id);
+    }
+    match /workplace_lookup/{code} {
+      allow get: if true;
+      allow create: if ownerOfAfter(request.resource.data.business_id);
+      allow update, delete: if ownerOf(resource.data.business_id);
+    }
+    match /attendance_records/{id} {
+      // get: staff check "did I already punch today?" before the document exists, so resource may be null
+      allow get: if signedIn() && (resource == null || resource.data.user_id == request.auth.uid || ownerOf(resource.data.business_id));
+      allow list: if signedIn() && (resource.data.user_id == request.auth.uid || ownerOf(resource.data.business_id));
+      allow create: if signedIn() && request.resource.data.user_id == request.auth.uid && id == request.auth.uid + '_' + request.resource.data.work_date
+        && approvedMember(request.resource.data.business_id) && request.resource.data.server_ts == request.time && request.resource.data.punch_out == null;
+      allow update: if signedIn() && ((resource.data.user_id == request.auth.uid && resource.data.punch_out == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['punch_out'])) || ownerOf(resource.data.business_id));
+    }
+    match /leave_requests/{id} {
+      allow read: if signedIn() && (resource.data.user_id == request.auth.uid || ownerOf(resource.data.business_id));
+      allow create: if signedIn() && request.resource.data.user_id == request.auth.uid && request.resource.data.status == 'pending' && approvedMember(request.resource.data.business_id);
+      allow update: if ownerOf(resource.data.business_id);
+    }
+    match /payroll_entries/{id} {
+      allow read: if signedIn() && (ownerOf(resource.data.business_id) || (resource.data.user_id == request.auth.uid && resource.data.status == 'released'));
+      allow create, update: if ownerOf(request.resource.data.business_id);
+      allow delete: if ownerOf(resource.data.business_id);
+    }
+    match /files/{id} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && (request.resource.data.folder == request.auth.uid || ownerOf(request.resource.data.folder)) && request.resource.data.data_url.size() < 700000;
+      allow delete: if signedIn() && (resource.data.folder == request.auth.uid || ownerOf(resource.data.folder));
+    }
+  }
+}
