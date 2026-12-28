@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { calculatePayroll, releasePayroll, reviewLeave, updatePayrollEntry } from "@/lib/punch.functions";
 import { currentMonth, formatMoney, type LeaveRequest, type PayrollEntry } from "@/lib/domain";
 import { ownerDataQueryOptions } from "@/lib/queries";
-import { Badge, Button, Card, EmptyState, Field, Input, PageHeader, Select } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, Field, Input, Modal, PageHeader, Select } from "@/components/ui";
+import { backend } from "@/integrations/firebase/client";
 
 function daysBetween(start: string, end: string) {
   return Math.floor((new Date(`${end}T00:00:00Z`).getTime() - new Date(`${start}T00:00:00Z`).getTime()) / 86400000) + 1;
@@ -43,6 +44,8 @@ export function OwnerLeavePage() {
 function SalaryCard({ entry, name, onSaved }: { entry: PayrollEntry; name: string; onSaved: () => Promise<void> }) {
   const updateFn = useServerFn(updatePayrollEntry);
   const releaseFn = useServerFn(releasePayroll);
+  const [confirming, setConfirming] = useState(false);
+  const [password, setPassword] = useState("");
   const [form, setForm] = useState({ dailyWage: Number(entry.daily_wage), otHours: Number(entry.ot_hours), otAmount: Number(entry.ot_amount), bonus: Number(entry.bonus), deductions: Number(entry.deductions) });
   const [saving, setSaving] = useState(false);
   const total = (entry.present_days + entry.paid_leave_days) * form.dailyWage + form.otAmount + form.bonus - form.deductions;
@@ -50,11 +53,19 @@ function SalaryCard({ entry, name, onSaved }: { entry: PayrollEntry; name: strin
     await updateFn({ data: { entryId: entry.id, ...form } });
   }
   async function saveClick() { setSaving(true); try { await save(); await onSaved(); toast.success("Salary calculation saved"); } catch (cause) { toast.error(cause instanceof Error ? cause.message : "Could not save salary"); } finally { setSaving(false); } }
+  async function confirmRelease() {
+    setSaving(true);
+    const { error } = await backend.auth.verifyPassword(password);
+    setSaving(false);
+    if (error) { toast.error(error.message); return; }
+    setConfirming(false); setPassword("");
+    await release();
+  }
   async function release() { setSaving(true); try { await save(); await releaseFn({ data: { entryId: entry.id } }); await onSaved(); toast.success(`${name}’s salary released privately`); } catch (cause) { toast.error(cause instanceof Error ? cause.message : "Could not release salary"); } finally { setSaving(false); } }
   return <Card>
     <div className="grid min-w-0 gap-4 sm:grid-cols-[minmax(0,1fr)_auto]"><div className="min-w-0"><h2 className="headline break-words text-xl">{name}</h2><p className="mt-1 text-sm text-muted-foreground">{entry.present_days} worked + {entry.paid_leave_days} paid leave × {formatMoney(form.dailyWage)}</p></div><div className="surface-row flex min-w-0 flex-wrap items-center justify-between gap-2 p-3 sm:block sm:text-right"><p className="number headline break-words text-2xl text-primary">{formatMoney(total)}</p><Badge tone={entry.status === "released" ? "success" : "neutral"}>{entry.status}</Badge></div></div>
     <div className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-5"><Field label="Daily Wage"><Input disabled={entry.status === "released"} type="number" min="0" value={form.dailyWage} onChange={(e) => setForm({ ...form, dailyWage: Number(e.target.value) })} /></Field><Field label="OT Hours"><Input disabled={entry.status === "released"} type="number" min="0" step="0.5" value={form.otHours} onChange={(e) => setForm({ ...form, otHours: Number(e.target.value) })} /></Field><Field label="OT Amount (Rs.)"><Input disabled={entry.status === "released"} type="number" min="0" value={form.otAmount} onChange={(e) => setForm({ ...form, otAmount: Number(e.target.value) })} /></Field><Field label="Bonus (Rs.)"><Input disabled={entry.status === "released"} type="number" min="0" value={form.bonus} onChange={(e) => setForm({ ...form, bonus: Number(e.target.value) })} /></Field><Field label="Advance / Deduction"><Input disabled={entry.status === "released"} type="number" min="0" value={form.deductions} onChange={(e) => setForm({ ...form, deductions: Number(e.target.value) })} /></Field></div>
-    {entry.status !== "released" ? <div className="mt-5 flex flex-col gap-3 sm:flex-row"><Button variant="secondary" loading={saving} onClick={saveClick}>Save changes</Button><Button full loading={saving} icon={LockOpen} onClick={release}>Release salary</Button></div> : <p className="mt-5 flex items-center gap-2 text-sm font-semibold text-success-text"><ShieldCheck className="size-4" />Visible only to you and this staff member.</p>}
+    {entry.status !== "released" ? <div className="mt-5 flex flex-col gap-3 sm:flex-row"><Button variant="secondary" loading={saving} onClick={saveClick}>Save changes</Button><Button full loading={saving} icon={LockOpen} onClick={() => setConfirming(true)}>Release salary</Button>{confirming ? <Modal title="Confirm salary release" onClose={() => setConfirming(false)}><div className="space-y-4"><p className="text-sm">Releasing makes this salary visible to {name} and locks it. Enter your password to confirm.</p><Field label="Your password"><Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /></Field><div className="flex gap-2"><Button type="button" loading={saving} onClick={() => void confirmRelease()}>Confirm & release</Button><Button type="button" variant="secondary" onClick={() => setConfirming(false)}>Cancel</Button></div></div></Modal> : null}</div> : <p className="mt-5 flex items-center gap-2 text-sm font-semibold text-success-text"><ShieldCheck className="size-4" />Visible only to you and this staff member.</p>}
   </Card>;
 }
 

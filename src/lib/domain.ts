@@ -140,3 +140,23 @@ export function initials(name: string) {
 export function monthStart(month: string) {
   return `${month}-01`;
 }
+
+// ---------- Days off & holidays (all optional: by default every day is a working day) ----------
+export type Holiday = { date: string; name: string; paid: boolean };
+type OffFields = { closed_days?: number[] | null; holidays?: Holiday[] | null };
+export const closedDaysOf = (business: unknown): number[] => (business as OffFields).closed_days ?? [];
+export const holidaysOf = (business: unknown): Holiday[] => (business as OffFields).holidays ?? [];
+
+export function dayStatus(business: unknown, date: string): { off: boolean; label: string; paid: boolean } {
+  const holiday = holidaysOf(business).find((item) => item.date === date);
+  if (holiday) return { off: true, label: holiday.name, paid: holiday.paid };
+  if (closedDaysOf(business).includes(new Date(`${date}T00:00:00Z`).getUTCDay())) return { off: true, label: "Weekly day off", paid: false };
+  return { off: false, label: "", paid: false };
+}
+
+// Paid holidays (1x wage) the person did not work and was not already covered by an approved paid leave.
+export function paidHolidayDates(input: { holidays: Holiday[]; period: string; end: string; worked: string[]; leaves: Array<{ startDate: string; endDate: string }>; joined: string }) {
+  return input.holidays
+    .filter((h) => h.paid && h.date >= input.period && h.date < input.end && h.date >= input.joined && !input.worked.includes(h.date) && !input.leaves.some((l) => l.startDate <= h.date && h.date <= l.endDate))
+    .map((h) => h.date);
+}

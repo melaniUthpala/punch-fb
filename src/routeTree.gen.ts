@@ -12,8 +12,10 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedOwnerRouteRouteImport } from './routes/_authenticated/_owner/route'
 import { Route as AuthenticatedStaffRouteRouteImport } from './routes/_authenticated/_staff/route'
 import { Route as AuthenticatedJoinRouteImport } from './routes/_authenticated/join'
@@ -21,6 +23,7 @@ import { Route as AuthenticatedPendingRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedSetupRouteImport } from './routes/_authenticated/setup'
 import { Route as AuthenticatedWorkspaceRouteImport } from './routes/_authenticated/workspace'
+import { Route as AuthenticatedOwnerAttendanceRouteImport } from './routes/_authenticated/_owner/attendance'
 import { Route as AuthenticatedOwnerDashboardRouteImport } from './routes/_authenticated/_owner/dashboard'
 import { Route as AuthenticatedOwnerLeaveInboxRouteImport } from './routes/_authenticated/_owner/leave-inbox'
 import { Route as AuthenticatedOwnerSalaryRouteImport } from './routes/_authenticated/_owner/salary'
@@ -45,6 +48,11 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RegisterRoute = RegisterRouteImport.update({
   id: '/register',
   path: '/register',
@@ -53,6 +61,11 @@ const RegisterRoute = RegisterRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedOwnerRouteRoute = AuthenticatedOwnerRouteRouteImport.update({
@@ -88,6 +101,12 @@ const AuthenticatedWorkspaceRoute = AuthenticatedWorkspaceRouteImport.update({
   path: '/workspace',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedOwnerAttendanceRoute =
+  AuthenticatedOwnerAttendanceRouteImport.update({
+    id: '/attendance',
+    path: '/attendance',
+    getParentRoute: () => AuthenticatedOwnerRouteRoute,
+  } as any)
 const AuthenticatedOwnerDashboardRoute =
   AuthenticatedOwnerDashboardRouteImport.update({
     id: '/dashboard',
@@ -143,13 +162,16 @@ const AuthenticatedStaffSalarySlipRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/terms': typeof TermsRoute
   '/join': typeof AuthenticatedJoinRoute
   '/pending': typeof AuthenticatedPendingRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/setup': typeof AuthenticatedSetupRoute
   '/workspace': typeof AuthenticatedWorkspaceRoute
+  '/attendance': typeof AuthenticatedOwnerAttendanceRoute
   '/dashboard': typeof AuthenticatedOwnerDashboardRoute
   '/leave-inbox': typeof AuthenticatedOwnerLeaveInboxRoute
   '/salary': typeof AuthenticatedOwnerSalaryRoute
@@ -163,13 +185,16 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/terms': typeof TermsRoute
   '/join': typeof AuthenticatedJoinRoute
   '/pending': typeof AuthenticatedPendingRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/setup': typeof AuthenticatedSetupRoute
   '/workspace': typeof AuthenticatedWorkspaceRoute
+  '/attendance': typeof AuthenticatedOwnerAttendanceRoute
   '/dashboard': typeof AuthenticatedOwnerDashboardRoute
   '/leave-inbox': typeof AuthenticatedOwnerLeaveInboxRoute
   '/salary': typeof AuthenticatedOwnerSalaryRoute
@@ -185,8 +210,10 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/privacy': typeof PrivacyRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/terms': typeof TermsRoute
   '/_authenticated/_owner': typeof AuthenticatedOwnerRouteRouteWithChildren
   '/_authenticated/_staff': typeof AuthenticatedStaffRouteRouteWithChildren
   '/_authenticated/join': typeof AuthenticatedJoinRoute
@@ -194,6 +221,7 @@ export interface FileRoutesById {
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/setup': typeof AuthenticatedSetupRoute
   '/_authenticated/workspace': typeof AuthenticatedWorkspaceRoute
+  '/_authenticated/_owner/attendance': typeof AuthenticatedOwnerAttendanceRoute
   '/_authenticated/_owner/dashboard': typeof AuthenticatedOwnerDashboardRoute
   '/_authenticated/_owner/leave-inbox': typeof AuthenticatedOwnerLeaveInboxRoute
   '/_authenticated/_owner/salary': typeof AuthenticatedOwnerSalaryRoute
@@ -209,13 +237,16 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/privacy'
     | '/register'
     | '/reset-password'
+    | '/terms'
     | '/join'
     | '/pending'
     | '/profile'
     | '/setup'
     | '/workspace'
+    | '/attendance'
     | '/dashboard'
     | '/leave-inbox'
     | '/salary'
@@ -229,13 +260,16 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/privacy'
     | '/register'
     | '/reset-password'
+    | '/terms'
     | '/join'
     | '/pending'
     | '/profile'
     | '/setup'
     | '/workspace'
+    | '/attendance'
     | '/dashboard'
     | '/leave-inbox'
     | '/salary'
@@ -250,8 +284,10 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/privacy'
     | '/register'
     | '/reset-password'
+    | '/terms'
     | '/_authenticated/_owner'
     | '/_authenticated/_staff'
     | '/_authenticated/join'
@@ -259,6 +295,7 @@ export interface FileRouteTypes {
     | '/_authenticated/profile'
     | '/_authenticated/setup'
     | '/_authenticated/workspace'
+    | '/_authenticated/_owner/attendance'
     | '/_authenticated/_owner/dashboard'
     | '/_authenticated/_owner/leave-inbox'
     | '/_authenticated/_owner/salary'
@@ -274,8 +311,10 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  PrivacyRoute: typeof PrivacyRoute
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  TermsRoute: typeof TermsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -301,6 +340,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/register': {
       id: '/register'
       path: '/register'
@@ -313,6 +359,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/_owner': {
@@ -363,6 +416,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/workspace'
       preLoaderRoute: typeof AuthenticatedWorkspaceRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/_owner/attendance': {
+      id: '/_authenticated/_owner/attendance'
+      path: '/attendance'
+      fullPath: '/attendance'
+      preLoaderRoute: typeof AuthenticatedOwnerAttendanceRouteImport
+      parentRoute: typeof AuthenticatedOwnerRouteRoute
     }
     '/_authenticated/_owner/dashboard': {
       id: '/_authenticated/_owner/dashboard'
@@ -431,6 +491,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedOwnerRouteRouteChildren {
+  AuthenticatedOwnerAttendanceRoute: typeof AuthenticatedOwnerAttendanceRoute
   AuthenticatedOwnerDashboardRoute: typeof AuthenticatedOwnerDashboardRoute
   AuthenticatedOwnerLeaveInboxRoute: typeof AuthenticatedOwnerLeaveInboxRoute
   AuthenticatedOwnerSalaryRoute: typeof AuthenticatedOwnerSalaryRoute
@@ -440,6 +501,7 @@ interface AuthenticatedOwnerRouteRouteChildren {
 
 const AuthenticatedOwnerRouteRouteChildren: AuthenticatedOwnerRouteRouteChildren =
   {
+    AuthenticatedOwnerAttendanceRoute: AuthenticatedOwnerAttendanceRoute,
     AuthenticatedOwnerDashboardRoute: AuthenticatedOwnerDashboardRoute,
     AuthenticatedOwnerLeaveInboxRoute: AuthenticatedOwnerLeaveInboxRoute,
     AuthenticatedOwnerSalaryRoute: AuthenticatedOwnerSalaryRoute,
@@ -499,8 +561,10 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  PrivacyRoute: PrivacyRoute,
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  TermsRoute: TermsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

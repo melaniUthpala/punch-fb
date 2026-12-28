@@ -1,6 +1,6 @@
 import { initializeApp } from "firebase/app";
-import { createUserWithEmailAndPassword, getAuth, onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updatePassword, type User } from "firebase/auth";
-import { deleteDoc, doc, getDoc, getFirestore, setDoc } from "firebase/firestore";
+import { EmailAuthProvider, sendEmailVerification, createUserWithEmailAndPassword, getAuth, onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updatePassword, deleteUser, reauthenticateWithCredential, verifyBeforeUpdateEmail, type User } from "firebase/auth";
+import { deleteDoc, doc, getDoc, getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, setDoc } from "firebase/firestore";
 
 const app = initializeApp({
   apiKey: import.meta.env["VITE_FIREBASE_API_KEY"],
@@ -9,7 +9,11 @@ const app = initializeApp({
   appId: import.meta.env["VITE_FIREBASE_APP_ID"],
 });
 export const auth = getAuth(app);
-export const db = getFirestore(app);
+// Offline support: Firestore keeps a copy of your data on the device and syncs queued writes when the internet returns.
+function createDb() {
+  try { return initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); } catch { return getFirestore(app); }
+}
+export const db = createDb();
 
 const ready = new Promise<void>((resolve) => { const off = onAuthStateChanged(auth, () => { off(); resolve(); }); });
 export async function currentUser(): Promise<User | null> { await ready; return auth.currentUser; }
@@ -19,6 +23,9 @@ const FRIENDLY: Record<string, string> = {
   "auth/invalid-email": "Enter a valid email address",
   "auth/email-already-in-use": "This email is already registered",
   "auth/weak-password": "Password must be at least 6 characters",
+  "auth/requires-recent-login": "Please sign in again, then retry",
+  "auth/email-change-needs-verification": "Verify the new email first",
+  "auth/operation-not-allowed": "This change is not enabled for the project",
   "auth/too-many-requests": "Too many attempts. Try again later",
   "auth/network-request-failed": "Network error. Check your connection",
 };
@@ -44,6 +51,7 @@ export const backend = {
     async signUp(v: { email: string; password: string; options?: { data?: { full_name?: string; phone?: string }; emailRedirectTo?: string } }) {
       try {
         const c = await createUserWithEmailAndPassword(auth, v.email, v.password);
+        void sendEmailVerification(c.user).catch(() => undefined);
         const d = v.options?.data ?? {}, t = new Date().toISOString();
         await setDoc(doc(db, "profiles", c.user.uid), { id: c.user.uid, email: v.email, full_name: d.full_name ?? "", phone: d.phone || null, avatar_url: null, created_at: t, updated_at: t });
         return { data: { session: {}, user: c.user }, error: null };
@@ -52,6 +60,37 @@ export const backend = {
     async signOut() { await signOut(auth); },
     async resetPasswordForEmail(email: string, _opts?: unknown) {
       try { await sendPasswordResetEmail(auth, email); return { error: null }; } catch (e) { return { error: { message: msg(e) } }; }
+    },
+    async verifyPassword(password: string) {
+      try { const u = auth.currentUser!; await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email!, password)); return { error: null }; }
+      catch { return { error: { message: "Wrong password" } }; }
+    },
+    async deleteLogin() {
+      try { await deleteUser(auth.currentUser!); return { error: null }; } catch (e) { return { error: { message: msg(e) } }; }
+    },
+    async emailStatus() {
+      const u = await currentUser();
+      if (u) await u.reload().catch(() => undefined);
+      return { verified: !!auth.currentUser?.emailVerified, email: auth.currentUser?.email ?? "" };
+    },
+    async sendVerification() {
+      try { await sendEmailVerification(auth.currentUser!); return { error: null }; } catch (e) { return { error: { message: msg(e) } }; }
+    },
+    async changeEmail(currentPassword: string, newEmail: string) {
+      try {
+        const u = auth.currentUser!;
+        await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email!, currentPassword));
+        await verifyBeforeUpdateEmail(u, newEmail);
+        return { error: null };
+      } catch (e) { return { error: { message: msg(e) } }; }
+    },
+    async changePassword(currentPassword: string, newPassword: string) {
+      try {
+        const u = auth.currentUser!;
+        await reauthenticateWithCredential(u, EmailAuthProvider.credential(u.email!, currentPassword));
+        await updatePassword(u, newPassword);
+        return { error: null };
+      } catch (e) { return { error: { message: msg(e) } }; }
     },
     async updateUser(v: { password: string }) {
       try { await updatePassword(auth.currentUser!, v.password); return { error: null }; } catch (e) { return { error: { message: msg(e) } }; }

@@ -4,7 +4,7 @@ import { useServerFn } from "@/lib/serverFn";
 import { CalendarDays, Camera, CheckCircle2, Clock3, Fingerprint, History, LockKeyhole, LogIn, LogOut, MapPin, QrCode, ShieldCheck, TimerReset } from "lucide-react";
 import { toast } from "sonner";
 import { punchAttendance } from "@/lib/punch.functions";
-import { businessTypeConfig, currentMonth, formatShiftTime, formatTime } from "@/lib/domain";
+import { businessTypeConfig, currentMonth, formatShiftTime, formatTime, dayStatus } from "@/lib/domain";
 import { staffDataQueryOptions } from "@/lib/queries";
 import { Badge, Button, Card, EmptyState, Field, Input, Modal, PageHeader } from "@/components/ui";
 
@@ -50,7 +50,7 @@ export function StaffPunchPage() {
   const [showQr, setShowQr] = useState(false);
   const [pendingAction, setPendingAction] = useState<"in" | "out">("in");
   const [qrCode, setQrCode] = useState("");
-  const [message, setMessage] = useState("Ready to punch");
+  const [message, setMessage] = useState(dayStatus(data.business, data.today).off ? `Today is a day off (${dayStatus(data.business, data.today).label}). You can still punch if you work.` : "Ready to punch");
   const [location, setLocation] = useState<Coordinates>({ latitude: 0, longitude: 0 });
   const today = data.attendance.find((row) => row.work_date === data.today);
   const monthRows = data.attendance.filter((row) => row.work_date.startsWith(currentMonth()));
@@ -71,8 +71,9 @@ export function StaffPunchPage() {
     setBusy(true);
     try {
       const coordinates = await currentCoordinates();
-      const result = await punchFn({ data: { action, ...coordinates, method, qrCode: scannedCode } }) as { is_late: boolean; late_minutes: number };
-      const text = action === "in" ? result.is_late ? `Punched in — ${result.late_minutes} min late.` : "Punched in on time ✓" : "Punched out. See you tomorrow!";
+      const result = await punchFn({ data: { action, ...coordinates, method, qrCode: scannedCode } }) as { is_late: boolean; late_minutes: number; queued?: boolean };
+      const base = action === "in" ? result.is_late ? `Punched in — ${result.late_minutes} min late.` : "Punched in on time ✓" : "Punched out. See you tomorrow!";
+      const text = result.queued ? `${base} Saved on this phone, it syncs when you are online.` : base;
       setMessage(text); toast.success(text); setShowQr(false); setQrCode(""); await queryClient.invalidateQueries({ queryKey: ["staff-data"] });
     } catch (cause) { const text = cause instanceof Error ? cause.message : "Could not save your punch"; setMessage(text); toast.error(text); } finally { setBusy(false); }
   }

@@ -1,17 +1,44 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, BriefcaseBusiness, CheckCircle2, KeyRound, Link2, LockKeyhole, Mail, Phone, UserRound } from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, CheckCircle2, Eye, EyeOff, Fingerprint, KeyRound, Link2, LockKeyhole, Mail, Phone, UserRound } from "lucide-react";
 import { toast } from "sonner";
 import { backend } from "@/integrations/firebase/client";
-import { Brand, BusinessPills } from "@/components/Brand";
 import { Button, Card, ErrorText, Field, Input } from "@/components/ui";
 import { BUSINESS_SELECTION_KEY, parseBusinessType } from "@/lib/business-selection";
 import type { BusinessType } from "@/lib/domain";
 
 function AuthFrame({ children }: { children: React.ReactNode }) {
-  return <main className="flex min-h-screen items-center justify-center px-5 py-10">
-    <div className="flex w-full max-w-[440px] flex-col gap-7"><div className="flex justify-center"><Brand linked={false} /></div>{children}<BusinessPills /></div>
+  return <main className="flex min-h-dvh items-center justify-center px-4 py-3">
+    <div className="w-full max-w-[420px]">{children}</div>
   </main>;
+}
+
+// Logo lives inside the card; tagline/subtitles hide on short screens so the form fits without scrolling.
+const SHORT = "[@media(max-height:700px)]:hidden";
+const ICON = "absolute left-4 top-1/2 size-4 -translate-y-1/2 text-primary";
+const INPUT = "py-2 pl-11 sm:py-2.5";
+
+function AuthBrand() {
+  return <div className="flex flex-col items-center text-center">
+    <div className="brand-gradient flex size-12 items-center justify-center rounded-xl"><Fingerprint className="size-6" /></div>
+    <span className="headline mt-1.5 block text-2xl leading-none">PUNCH</span>
+    <span className={`mt-1 block text-[11px] leading-tight text-muted-foreground ${SHORT}`}>Staff Attendance & Salary for Sri Lankan Businesses</span>
+  </div>;
+}
+
+function AuthHeading({ title, subtitle }: { title: string; subtitle: string }) {
+  return <div><h1 className="headline text-xl">{title}</h1><p className={`mt-0.5 text-[13px] text-muted-foreground ${SHORT}`}>{subtitle}</p></div>;
+}
+
+function PasswordField({ value, onChange, autoComplete, minLength }: { value: string; onChange: (value: string) => void; autoComplete: string; minLength?: number }) {
+  const [show, setShow] = useState(false);
+  return <div className="relative">
+    <LockKeyhole className={ICON} />
+    <Input type={show ? "text" : "password"} autoComplete={autoComplete} minLength={minLength} required value={value} onChange={(e) => onChange(e.target.value)} placeholder="••••••••" className={`${INPUT} pr-11`} />
+    <button type="button" onClick={() => setShow((current) => !current)} aria-label={show ? "Hide password" : "Show password"} className="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground hover:text-primary">
+      {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+    </button>
+  </div>;
 }
 
 function safeNext(next: string | undefined) {
@@ -46,18 +73,19 @@ export function AuthPage({ next }: { next?: string }) {
     setResetSent(true);
   }
 
-  return <AuthFrame><Card className="flex flex-col gap-6">
-    <div><h1 className="headline text-2xl">Sign in to your workplace</h1><p className="mt-1 body-copy text-muted-foreground">Owner and staff use their own secure account.</p></div>
-    {resetSent ? <div className="rounded-md bg-success-bg p-4 text-sm font-semibold text-success-text">Password reset email sent. Check your inbox.</div> : null}
+  return <AuthFrame><Card className="flex flex-col gap-3 p-4 sm:p-5">
+    <AuthBrand />
+    <AuthHeading title="Sign in to your workplace" subtitle="Owner and staff use their own secure account." />
+    {resetSent ? <div className="rounded-md bg-success-bg p-3 text-sm font-semibold text-success-text">Password reset email sent. Check your inbox.</div> : null}
     {error ? <ErrorText>{error}</ErrorText> : null}
-    <form onSubmit={signIn} className="flex flex-col gap-4">
-      <Field label="Email"><div className="relative"><Mail className="absolute left-4 top-3.5 size-4 text-primary" /><Input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="pl-11" /></div></Field>
-      <Field label="Password"><div className="relative"><LockKeyhole className="absolute left-4 top-3.5 size-4 text-primary" /><Input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" className="pl-11" /></div></Field>
-      <Button type="submit" size="lg" full loading={loading}>Continue <ArrowRight className="size-4" /></Button>
+    <form onSubmit={signIn} className="flex flex-col gap-2.5">
+      <Field label="Email"><div className="relative"><Mail className={ICON} /><Input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className={INPUT} /></div></Field>
+      <Field label="Password"><PasswordField value={password} onChange={setPassword} autoComplete="current-password" /></Field>
+      <Button type="submit" full loading={loading}>Continue <ArrowRight className="size-4" /></Button>
     </form>
     <button type="button" onClick={forgotPassword} className="mx-auto text-xs font-bold text-primary underline">Forgot password?</button>
-    <div className="flex flex-col gap-3 border-t border-glass-border pt-4">
-      <Link to="/register" search={{ code: "" }} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-glass-border bg-card/70 text-sm font-bold text-primary"><Link2 className="size-4" />Join Your Workplace</Link>
+    <div className="flex flex-col items-center gap-2 pt-1">
+      <Link to="/register" search={{ code: "" }} className="inline-flex items-center justify-center gap-2 text-sm font-bold text-primary"><Link2 className="size-4" />Join Your Workplace</Link>
       <Link to="/register" search={{ owner: true }} className="inline-flex items-center justify-center gap-2 text-xs font-bold text-muted-foreground hover:text-primary"><BriefcaseBusiness className="size-4" />I own a business — Create new</Link>
     </div>
   </Card></AuthFrame>;
@@ -113,27 +141,32 @@ export function RegisterPage({ owner = false, initialCode = "", initialBusinessT
   }
 
   if (confirmed) return <AuthFrame><Card className="flex flex-col items-center gap-4 text-center">
+    <AuthBrand />
     <div className="flex size-14 items-center justify-center rounded-full bg-success-bg text-success-text"><CheckCircle2 className="size-7" /></div>
     <h1 className="headline text-2xl">Check your email</h1>
     <p className="body-copy text-muted-foreground">We sent a confirmation link to <strong className="text-foreground">{email}</strong>. Confirm it, then sign in to {owner ? "create your business" : "join your workplace"}.</p>
     <Link to="/auth" className="inline-flex min-h-11 w-full items-center justify-center rounded-lg brand-gradient text-sm font-bold">I confirmed — Sign in</Link>
   </Card></AuthFrame>;
 
-  return <AuthFrame><Card className="flex flex-col gap-6">
-    <div><h1 className="headline text-2xl">{owner ? "Create your owner account" : "Create your staff account"}</h1><p className="mt-1 body-copy text-muted-foreground">{owner ? "Next, set up your business and invite your team." : "Join your workplace with the code or link from your Owner."}</p></div>
+  return <AuthFrame><Card className="flex flex-col gap-3 p-4 sm:p-5">
+    <AuthBrand />
+    <AuthHeading title={owner ? "Create your owner account" : "Create your staff account"} subtitle={owner ? "Next, set up your business and invite your team." : "Join your workplace with the code or link from your Owner."} />
     {error ? <ErrorText>{error}</ErrorText> : null}
-    <form onSubmit={register} className="flex flex-col gap-4">
-      <Field label="Full Name"><div className="relative"><UserRound className="absolute left-4 top-3.5 size-4 text-primary" /><Input required minLength={2} value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Your full name" className="pl-11" /></div></Field>
-      <Field label="Phone Number"><div className="relative"><Phone className="absolute left-4 top-3.5 size-4 text-primary" /><Input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="077 123 4567" className="pl-11" /></div></Field>
-      <Field label="Email"><div className="relative"><Mail className="absolute left-4 top-3.5 size-4 text-primary" /><Input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="pl-11" /></div></Field>
-      <Field label="Password" hint="Use at least 6 characters"><div className="relative"><LockKeyhole className="absolute left-4 top-3.5 size-4 text-primary" /><Input type="password" autoComplete="new-password" minLength={6} required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" className="pl-11" /></div></Field>
-      {!owner ? <Field label="Business Code or Invite Token"><div className="relative"><KeyRound className="absolute left-4 top-3.5 size-4 text-primary" /><Input required value={code} onChange={(e) => setCode(e.target.value)} placeholder="ABC123" className="pl-11 uppercase" /></div></Field> : null}
-      {workplace ? <div className="rounded-md border border-glass-border bg-success-bg p-3 text-sm text-success-text">Joining <strong>{workplace.business_name}</strong>{workplace.job_title ? ` as ${workplace.job_title}` : ""}</div> : null}
-      <Button type="submit" size="lg" full loading={loading}>Create account <ArrowRight className="size-4" /></Button>
+    <form onSubmit={register} className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-2.5">
+        <Field label="Full Name"><div className="relative"><UserRound className={ICON} /><Input required minLength={2} value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Your full name" className={INPUT} /></div></Field>
+        <Field label="Phone Number"><div className="relative"><Phone className={ICON} /><Input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="077 123 4567" className={INPUT} /></div></Field>
+        <Field label="Email"><div className="relative"><Mail className={ICON} /><Input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className={INPUT} /></div></Field>
+        <Field label="Password" hint="Use at least 6 characters"><PasswordField value={password} onChange={setPassword} autoComplete="new-password" minLength={6} /></Field>
+      </div>
+      {!owner ? <Field label="Business Code or Invite Token"><div className="relative"><KeyRound className={ICON} /><Input required value={code} onChange={(e) => setCode(e.target.value)} placeholder="ABC123" className={`${INPUT} uppercase`} /></div></Field> : null}
+      {workplace ? <div className="rounded-md border border-glass-border bg-success-bg px-3 py-2 text-sm text-success-text">Joining <strong>{workplace.business_name}</strong>{workplace.job_title ? ` as ${workplace.job_title}` : ""}</div> : null}
+      <Button type="submit" full loading={loading}>Create account <ArrowRight className="size-4" /></Button>
     </form>
-    <div className="flex flex-col items-center gap-3 border-t border-glass-border pt-4">
+    <div className="flex flex-col items-center gap-1.5 pt-1">
       <Link to="/auth" className="text-sm font-bold text-primary">Back to Sign in</Link>
-      <Link to="/register" search={owner ? { code: "" } : { owner: true }} className="text-xs font-bold text-muted-foreground">{owner ? "I am staff — Join with a code" : "I own a business — Create new"}</Link>
+      <Link to="/register" search={owner ? { code: "" } : { owner: true }} className="text-xs font-bold text-foreground/80">{owner ? "I am staff — Join with a code" : <>I own a business — <span className="text-primary">Create new</span></>}</Link>
+      <p className={`text-center text-[11px] text-muted-foreground ${SHORT}`}>By signing up you agree to the <Link to="/terms" className="underline">Terms</Link> and <Link to="/privacy" className="underline">Privacy Policy</Link>.</p>
     </div>
   </Card></AuthFrame>;
 }
@@ -152,7 +185,7 @@ export function ResetPasswordPage() {
     if (updateError) return setError(updateError.message);
     toast.success("Password updated"); await navigate({ to: "/workspace", replace: true });
   }
-  return <AuthFrame><Card className="flex flex-col gap-5"><div><h1 className="headline text-2xl">Choose a new password</h1><p className="mt-1 body-copy text-muted-foreground">This securely updates your PUNCH account.</p></div>
+  return <AuthFrame><Card className="flex flex-col gap-4"><AuthBrand /><div><h1 className="headline text-2xl">Choose a new password</h1><p className="mt-1 body-copy text-muted-foreground">This securely updates your PUNCH account.</p></div>
     {!valid ? <ErrorText>Open this page from the password recovery link in your email.</ErrorText> : <form onSubmit={update} className="space-y-4">{error ? <ErrorText>{error}</ErrorText> : null}<Field label="New Password"><Input type="password" minLength={6} required value={password} onChange={(e) => setPassword(e.target.value)} /></Field><Button type="submit" full loading={loading}>Update password</Button></form>}
   </Card></AuthFrame>;
 }

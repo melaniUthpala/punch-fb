@@ -5,11 +5,14 @@ import { QRCodeSVG } from "qrcode.react";
 import { DatabaseBackup, Download, ImagePlus, LocateFixed, Save, ShieldCheck, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { backend } from "@/integrations/firebase/client";
-import { downloadBackup, saveBusinessSettings, updateBusinessLogo } from "@/lib/punch.functions";
+import { downloadBackup, markBackupDone, saveBusinessSettings, updateBusinessLogo } from "@/lib/punch.functions";
 import { BUSINESS_TYPES, businessQrCode } from "@/lib/domain";
 import { ownerDataQueryOptions } from "@/lib/queries";
 import { Button, Card, Field, Input, PageHeader, Select, Toggle } from "@/components/ui";
 import { BusinessLogo } from "@/components/BusinessLogo";
+import { OwnerAccountCard } from "@/components/OwnerAccountCard";
+import { OffDaysCard } from "@/components/OffDaysCard";
+import { DangerZoneCard } from "@/components/DeleteFlows";
 
 export function OwnerSettingsPage() {
   const { data } = useSuspenseQuery(ownerDataQueryOptions);
@@ -54,6 +57,8 @@ export function OwnerSettingsPage() {
       const backupData = await backupFn();
       const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob); const anchor = document.createElement("a"); anchor.href = url; anchor.download = `punch-backup-${business.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${new Date().toISOString().slice(0, 10)}.json`; anchor.click(); URL.revokeObjectURL(url);
+      await markBackupDone().catch(() => undefined);
+      await queryClient.invalidateQueries({ queryKey: ["owner-data"] });
       toast.success("Full business backup downloaded");
     } catch (cause) { toast.error(cause instanceof Error ? cause.message : "Could not download backup"); } finally { setBackingUp(false); }
   }
@@ -94,6 +99,8 @@ export function OwnerSettingsPage() {
   }
 
   return <div className="page-wrap page-stack animate-enter"><PageHeader title="Business Settings" subtitle="Owner Only • Branding, shift, leave & punch rules" />
+    <OwnerAccountCard />
+    <OffDaysCard />
     <form onSubmit={save} className="grid items-start gap-5 lg:grid-cols-[1.25fr_.75fr]">
       <div className="page-stack">
         <Card className="flex flex-col gap-5">
@@ -126,5 +133,6 @@ export function OwnerSettingsPage() {
         <Card><div className="flex size-11 items-center justify-center rounded-lg bg-primary-container text-on-primary-container"><DatabaseBackup className="size-5" /></div><h2 className="headline mt-4 text-xl">Your Data Backup</h2><p className="mt-2 body-copy text-muted-foreground">Download business settings, staff, invites, attendance, leave and payroll in one JSON file. Keep a monthly copy safe.</p><Button type="button" full className="mt-5" loading={backingUp} icon={Download} onClick={backup}>Download Backup</Button><p className="mt-3 flex items-start gap-2 text-xs text-muted-foreground"><ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" />Only the business Owner can download this file.</p></Card>
       </div>
     </form>
+    <DangerZoneCard />
   </div>;
 }

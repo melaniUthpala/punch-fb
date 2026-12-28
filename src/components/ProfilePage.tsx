@@ -9,6 +9,7 @@ import { businessTypeConfig } from "@/lib/domain";
 import { workspaceQueryOptions } from "@/lib/queries";
 import { Badge, Button, Card, Field, Input, PageHeader } from "@/components/ui";
 import { AppShell } from "@/components/AppShell";
+import { DeleteAccountCard } from "@/components/DeleteFlows";
 import { ProfileAvatar } from "@/components/ProfileAvatar";
 
 export function ProfilePage() {
@@ -43,5 +44,5 @@ export function ProfilePage() {
   return <AppShell mode={workspace.role === "owner" ? "owner" : "staff"}><div className="page-wrap page-stack animate-enter"><PageHeader title="Profile Settings" subtitle="Your personal account details" />
     <div className="grid items-start gap-5 lg:grid-cols-[.7fr_1.3fr]"><Card className="text-center"><div className="flex justify-center"><ProfileAvatar name={workspace.profile.full_name} path={workspace.profile.avatar_url} size="lg" /></div><h2 className="headline mt-4 text-xl">{workspace.profile.full_name}</h2><p className="mt-1 text-sm capitalize text-muted-foreground">{workspace.role === "owner" ? "Business Owner" : workspace.membership?.job_title ?? type.staffLabel}</p><input ref={fileInput} type="file" accept="image/*" className="hidden" aria-label="Profile photo file" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadPhoto(file); event.target.value = ""; }} /><Button className="mt-5" size="sm" variant="secondary" icon={Camera} loading={uploading} onClick={() => fileInput.current?.click()}>{workspace.profile.avatar_url ? "Change Photo" : "Add Photo"}</Button><p className="mt-2 text-xs text-muted-foreground">JPG or PNG, up to 2 MB</p><div className="mt-4 flex justify-center"><Badge><ShieldCheck className="size-3.5" />Verified account</Badge></div></Card>
       <Card><form onSubmit={submit} className="space-y-4"><Field label="Full Name"><Input required value={fullName} onChange={(e) => setFullName(e.target.value)} /></Field><Field label="Phone Number"><Input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="077 123 4567" /></Field><Field label="Email"><div className="relative"><Mail className="absolute left-4 top-3.5 size-4 text-primary" /><Input className="pl-11" value={workspace.profile.email} disabled /></div></Field><Button type="submit" loading={saving} icon={Save}>Save Profile</Button></form></Card></div>
-  </div></AppShell>;
+  {workspace.role === "staff" ? <DeleteAccountCard /> : null}</div></AppShell>;
 }

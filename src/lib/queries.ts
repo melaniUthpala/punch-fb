@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getOwnerData, getStaffData, getWorkspace } from "@/lib/punch.functions";
+import { getAuditLogs, getOwnerData, getStaffData, getWorkspace } from "@/lib/punch.functions";
 
 export const workspaceQueryOptions = queryOptions({
   queryKey: ["workspace"],
@@ -9,6 +9,11 @@ export const workspaceQueryOptions = queryOptions({
 export const ownerDataQueryOptions = queryOptions({
   queryKey: ["owner-data"],
   queryFn: () => getOwnerData(),
+});
+
+export const auditLogsQueryOptions = queryOptions({
+  queryKey: ["audit-logs"],
+  queryFn: () => getAuditLogs(),
 });
 
 export const staffDataQueryOptions = queryOptions({

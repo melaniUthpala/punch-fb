@@ -111,8 +111,8 @@ export function PendingApprovalPage() {
   async function signOut() { await queryClient.cancelQueries(); queryClient.clear(); await backend.auth.signOut(); await navigate({ to: "/auth", replace: true }); }
   return <main className="flex min-h-screen items-center justify-center px-5 py-10"><Card className="w-full max-w-md text-center">
     <div className="mx-auto flex justify-center">{workspace.business ? <BusinessLogo business={workspace.business} size="lg" /> : <div className="flex size-14 items-center justify-center rounded-full bg-primary-container text-on-primary-container"><BriefcaseBusiness className="size-7" /></div>}</div>
-    <h1 className="headline mt-5 text-2xl">{workspace.membership?.status === "rejected" ? "Request not approved" : "Waiting for approval"}</h1>
-    <p className="mt-3 body-copy text-muted-foreground">Hi {workspace.profile.full_name}, {workspace.membership?.status === "rejected" ? "please contact your Owner for another invitation." : `your Owner at ${workspace.business?.name ?? "your workplace"} needs to approve your account first.`}</p>
+    <h1 className="headline mt-5 text-2xl">{workspace.membership?.status === "rejected" ? "Request not approved" : workspace.membership?.status === "inactive" ? "Account deactivated" : "Waiting for approval"}</h1>
+    <p className="mt-3 body-copy text-muted-foreground">Hi {workspace.profile.full_name}, {workspace.membership?.status === "rejected" ? "please contact your Owner for another invitation." : workspace.membership?.status === "inactive" ? "your access has been turned off. Please contact your Owner if this is a mistake." : `your Owner at ${workspace.business?.name ?? "your workplace"} needs to approve your account first.`}</p>
     <div className="mt-6 space-y-3">{workspace.membership?.status !== "rejected" ? <Button full onClick={check}>Check again</Button> : null}<Button full variant="ghost" icon={LogOut} onClick={signOut}>Sign out</Button></div>
   </Card></main>;
 }
